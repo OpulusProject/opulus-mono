@@ -27,7 +27,7 @@ test.describe("toSpendingSummaryDTO", () => {
           spent("2026-10-20", 999), // after today
         ],
       },
-      { ...flat, month: "2026-10", today: "2026-10-10" }
+      { ...flat, month: "2026-10", today: "2026-10-10" },
     );
     expect(dto).toEqual({
       baseCurrency: "CAD",
@@ -45,7 +45,7 @@ test.describe("toSpendingSummaryDTO", () => {
   test("change percent is rounded to one decimal and can be negative", () => {
     const dto = toSpendingSummaryDTO(
       { byDay: [spent("2026-09-01", 300), spent("2026-10-01", 200)] },
-      { ...flat, month: "2026-10", today: "2026-10-05" }
+      { ...flat, month: "2026-10", today: "2026-10-05" },
     );
     expect(dto.changePercent).toBe(-33.3);
     expect(dto.direction).toBe("less");
@@ -54,7 +54,7 @@ test.describe("toSpendingSummaryDTO", () => {
   test("change percent is null when last month had nothing in the same days", () => {
     const dto = toSpendingSummaryDTO(
       { byDay: [spent("2026-09-20", 80), spent("2026-10-02", 40)] },
-      { ...flat, month: "2026-10", today: "2026-10-05" }
+      { ...flat, month: "2026-10", today: "2026-10-05" },
     );
     expect(dto.changePercent).toBeNull();
     expect(dto.lastMonthSameDays).toBe(0);
@@ -66,7 +66,7 @@ test.describe("toSpendingSummaryDTO", () => {
     const direction = (thisMonth: number) =>
       toSpendingSummaryDTO(
         { byDay: [spent("2026-09-01", 1000), spent("2026-10-01", thisMonth)] },
-        { ...flat, month: "2026-10", today: "2026-10-05" }
+        { ...flat, month: "2026-10", today: "2026-10-05" },
       ).direction;
     expect(direction(1010)).toBe("same");
     expect(direction(990)).toBe("same");
@@ -77,7 +77,7 @@ test.describe("toSpendingSummaryDTO", () => {
   test("a shorter last month counts all of its days", () => {
     const dto = toSpendingSummaryDTO(
       { byDay: [spent("2026-02-28", 70), spent("2026-03-30", 140)] },
-      { ...flat, month: "2026-03", today: "2026-03-30" }
+      { ...flat, month: "2026-03", today: "2026-03-30" },
     );
     expect(dto.lastMonthSameDays).toBe(70);
     expect(dto.lastMonthTotal).toBe(70);
@@ -87,7 +87,7 @@ test.describe("toSpendingSummaryDTO", () => {
   test("a past month counts in full", () => {
     const dto = toSpendingSummaryDTO(
       { byDay: [spent("2026-08-31", 31), spent("2026-09-15", 30)] },
-      { ...flat, month: "2026-09", today: "2026-10-24" }
+      { ...flat, month: "2026-09", today: "2026-10-24" },
     );
     expect(dto.daysElapsed).toBe(30);
     expect(dto.spentSoFar).toBe(30);
@@ -97,7 +97,7 @@ test.describe("toSpendingSummaryDTO", () => {
   test("the previous month of January is December", () => {
     const dto = toSpendingSummaryDTO(
       { byDay: [spent("2025-12-05", 40), spent("2026-01-05", 20)] },
-      { ...flat, month: "2026-01", today: "2026-01-10" }
+      { ...flat, month: "2026-01", today: "2026-01-10" },
     );
     expect(dto.lastMonthTotal).toBe(40);
     expect(dto.spentSoFar).toBe(20);
@@ -118,7 +118,7 @@ test.describe("toSpendingSummaryDTO", () => {
           currency === "USD" ? (day === "2026-10-01" ? 1.25 : 1.5) : 1,
         month: "2026-10",
         today: "2026-10-02",
-      }
+      },
     );
     expect(dto.spentSoFar).toBe(32.5);
   });
@@ -126,7 +126,7 @@ test.describe("toSpendingSummaryDTO", () => {
   test("a month with nothing yet is all zeros", () => {
     const dto = toSpendingSummaryDTO(
       { byDay: [] },
-      { ...flat, month: "2026-10", today: "2026-10-01" }
+      { ...flat, month: "2026-10", today: "2026-10-01" },
     );
     expect(dto).toMatchObject({
       spentSoFar: 0,
