@@ -43,6 +43,8 @@ import {
   timeUntil,
 } from '@/utils/investmentDisplay';
 
+import { EstimatedDividendsLine } from './EstimatedDividendsLine';
+
 interface HoldingSheetProps {
   data: HoldingsResponse['data'];
   /** The holding to show, or undefined for the sheet to be closed. */
@@ -152,6 +154,11 @@ const HoldingDetail: React.FC<{
                 {formatMoney(holding.value, holding.currency)}
               </div>
             )}
+            <EstimatedDividendsLine
+              amount={holding.estimatedDividends}
+              currency={baseCurrency}
+              perYear={data.range === 'all'}
+            />
             {holding.gain !== null && (
               <div className="flex items-center gap-2 pt-1">
                 <Badge
@@ -221,6 +228,11 @@ const MergedPosition: React.FC<{
     <div className="text-3xl font-semibold tracking-tight tabular-nums">
       {formatMoney(position.valueInBase, baseCurrency)}
     </div>
+    <EstimatedDividendsLine
+      amount={position.estimatedDividends}
+      currency={baseCurrency}
+      perYear={period.range === 'all'}
+    />
     {position.gainInBase !== null && (
       <div className="flex items-center gap-2 pt-1">
         <Badge
@@ -369,15 +381,16 @@ const Terms: React.FC<{
         </Row>
       )}
       <Row label="Cost basis">{basis}</Row>
-      {holding.estimatedAnnualIncome !== null && (
-        <Row
-          label="Estimated dividends"
-          hint="Your current shares times the latest annual dividend per share, before tax."
-        >
-          {formatMoney(holding.estimatedAnnualIncome, baseCurrency)}
-          <Muted>a year</Muted>
-        </Row>
-      )}
+      {holding.estimatedAnnualIncome !== null &&
+        holding.estimatedAnnualIncome > 0 && (
+          <Row
+            label="Estimated dividends"
+            hint="Your current shares times the latest annual dividend per share, before tax."
+          >
+            {formatMoney(holding.estimatedAnnualIncome, baseCurrency)}
+            <Muted>a year</Muted>
+          </Row>
+        )}
       <Row label="Share of your portfolio">{formatPercent(holding.share)}</Row>
     </dl>
   );

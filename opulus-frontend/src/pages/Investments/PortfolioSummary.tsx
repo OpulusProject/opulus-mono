@@ -7,6 +7,7 @@ import { formatMoney } from '@/utils/accountDisplay';
 import { formatGain, gainTone, sinceLabel } from '@/utils/investmentDisplay';
 
 import { AllocationDonut } from './AllocationDonut';
+import { EstimatedDividendsLine } from './EstimatedDividendsLine';
 
 interface PortfolioSummaryProps {
   data: HoldingsResponse['data'];
@@ -42,6 +43,11 @@ export const PortfolioSummary: React.FC<PortfolioSummaryProps> = ({
         <div className="text-3xl font-semibold tracking-tight tabular-nums lg:text-4xl">
           {formatMoney(summary.value, baseCurrency)}
         </div>
+        <EstimatedDividendsLine
+          amount={summary.estimatedDividends}
+          currency={baseCurrency}
+          perYear={data.range === 'all'}
+        />
         {hasGain && (
           <div className="flex items-center gap-2">
             <Badge
