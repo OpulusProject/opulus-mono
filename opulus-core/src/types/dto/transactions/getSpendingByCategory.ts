@@ -14,6 +14,13 @@ export const SpendingCategoryDTOSchema = z.object({
   count: z.number().int(),
   /** `spent` as a fraction (0 to 1) of all spending, both in `baseCurrency`. */
   share: z.number(),
+  /** Spent in the comparison period (`previousRows`), or null when none was asked for. */
+  previous: z.number().nullable(),
+  /**
+   * `spent` minus `previous` (positive is more), or null when no comparison
+   * was asked for or the difference is under $10, too small to be worth showing.
+   */
+  change: z.number().nullable(),
 });
 
 export type SpendingCategoryDTO = z.infer<typeof SpendingCategoryDTOSchema>;
@@ -25,6 +32,8 @@ export const SpendingOtherDTOSchema = z.object({
   spent: z.number(),
   count: z.number().int(),
   share: z.number(),
+  previous: z.number().nullable(),
+  change: z.number().nullable(),
 });
 
 export type SpendingOtherDTO = z.infer<typeof SpendingOtherDTOSchema>;
@@ -72,7 +81,15 @@ export interface SpendingByCategoryOptions {
   rateOn: (currency: string | null, day: string) => number;
   /** List only this many categories and add the rest up in `other`. */
   top?: number;
+  /**
+   * The same rows for the period to compare with (e.g. last month's same
+   * days). Gives each category, and `other`, a `previous` and `change`.
+   */
+  previousRows?: CategorySpend[];
 }
+
+/** A change smaller than this (in the base currency) is not worth showing. */
+export const MIN_NOTABLE_CHANGE = 10;
 
 /** The spending added up, or null for none. */
 const sum = (values: Prisma.Decimal[]) =>
@@ -81,23 +98,13 @@ const sum = (values: Prisma.Decimal[]) =>
     null
   );
 
-/**
- * Transform the repository's rows to the public DTO. Each row (one currency,
- * category and day) is converted to the base currency at that day's rate (a
- * row with no currency, or already in the base currency, is taken as is) so
- * categories can be ranked and given a share of the total.
- */
-export function toSpendingByCategoryDTO(
+/** Add each category's converted spending up, largest first. */
+function totalsByCategory(
   rows: CategorySpend[],
-  { baseCurrency, rateOn, top }: SpendingByCategoryOptions
-): SpendingByCategoryResponse["data"] {
-  const rateOf = (row: CategorySpend) => rateOn(row.currency, row.date);
-
-  const positive = rows.filter((row) => row.spent.gt(0));
-  const converted = (row: CategorySpend) => row.spent.times(rateOf(row));
-
+  rateOn: SpendingByCategoryOptions["rateOn"]
+) {
   const byCategory = new Map<string | null, CategorySpend[]>();
-  for (const row of positive) {
+  for (const row of rows.filter((row) => row.spent.gt(0))) {
     byCategory.set(row.category, [
       ...(byCategory.get(row.category) ?? []),
       row,
@@ -106,7 +113,9 @@ export function toSpendingByCategoryDTO(
 
   const categories = [...byCategory].map(([category, categoryRows]) => ({
     category,
-    spent: sum(categoryRows.map(converted))!,
+    spent: sum(
+      categoryRows.map((row) => row.spent.times(rateOn(row.currency, row.date)))
+    )!,
     count: categoryRows.reduce((count, row) => count + row.count, 0),
   }));
   categories.sort(
@@ -116,6 +125,20 @@ export function toSpendingByCategoryDTO(
       Number(a.category === null) - Number(b.category === null) ||
       (a.category ?? "").localeCompare(b.category ?? "")
   );
+  return categories;
+}
+
+/**
+ * Transform the repository's rows to the public DTO. Each row (one currency,
+ * category and day) is converted to the base currency at that day's rate (a
+ * row with no currency, or already in the base currency, is taken as is) so
+ * categories can be ranked and given a share of the total.
+ */
+export function toSpendingByCategoryDTO(
+  rows: CategorySpend[],
+  { baseCurrency, rateOn, top, previousRows }: SpendingByCategoryOptions
+): SpendingByCategoryResponse["data"] {
+  const categories = totalsByCategory(rows, rateOn);
 
   const total = sum(categories.map((entry) => entry.spent));
   const share = (spent: Prisma.Decimal) =>
@@ -125,6 +148,33 @@ export function toSpendingByCategoryDTO(
   const rest = top === undefined ? [] : categories.slice(top);
   const restSpent = sum(rest.map((entry) => entry.spent));
 
+  const previousByCategory = previousRows
+    ? new Map(
+        totalsByCategory(previousRows, rateOn).map((entry) => [
+          entry.category,
+          entry.spent,
+        ])
+      )
+    : null;
+
+  /** Compare spending with what the period before had: previous and change. */
+  const compare = (spent: Prisma.Decimal, previous: Prisma.Decimal | null) => {
+    if (!previousByCategory) return { previous: null, change: null };
+    // Nothing spent before: the whole of it is the change.
+    const difference = previous ? spent.minus(previous) : spent;
+    return {
+      previous: previous ? toAmount(previous) : 0,
+      change: difference.abs().lt(MIN_NOTABLE_CHANGE)
+        ? null
+        : toAmount(difference),
+    };
+  };
+
+  // "Other" is compared with what the same categories spent before.
+  const restPrevious = previousByCategory
+    ? sum(rest.flatMap((entry) => previousByCategory.get(entry.category) ?? []))
+    : null;
+
   return {
     baseCurrency,
     spent: total ? toAmount(total) : 0,
@@ -133,6 +183,7 @@ export function toSpendingByCategoryDTO(
       spent: toAmount(entry.spent),
       count: entry.count,
       share: share(entry.spent),
+      ...compare(entry.spent, previousByCategory?.get(entry.category) ?? null),
     })),
     other: restSpent
       ? {
@@ -140,6 +191,7 @@ export function toSpendingByCategoryDTO(
           spent: toAmount(restSpent),
           count: rest.reduce((count, entry) => count + entry.count, 0),
           share: share(restSpent),
+          ...compare(restSpent, restPrevious),
         }
       : null,
   };

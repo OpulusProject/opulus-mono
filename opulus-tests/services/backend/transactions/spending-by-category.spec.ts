@@ -123,18 +123,24 @@ test.describe("GET /api/transactions/spending-by-category", () => {
           spent: 100,
           count: 1,
           share: 0.5,
+          previous: null,
+          change: null,
         },
         {
           category: "FOOD_AND_DRINK",
           spent: 50,
           count: 2,
           share: 0.25,
+          previous: null,
+          change: null,
         },
         {
           category: null,
           spent: 50,
           count: 1,
           share: 0.25,
+          previous: null,
+          change: null,
         },
       ],
       other: null,
@@ -326,6 +332,8 @@ test.describe("GET /api/transactions/spending-by-category", () => {
       spent: 20,
       count: 3,
       share: 0.2,
+      previous: null,
+      change: null,
     });
   });
 
