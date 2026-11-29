@@ -419,6 +419,50 @@ test.describe("GET /api/transactions/spending-by-category", () => {
     expect(data.spent).toBe(10);
   });
 
+  test("compares each category with the same dates last month", async ({
+    request,
+  }) => {
+    const may = (d: number) =>
+      new Date(`2026-05-${String(d).padStart(2, "0")}T00:00:00.000Z`);
+    const { cookie } = await setup(request, [
+      { amount: 300, categoryPrimary: "FOOD_AND_DRINK", date: day(2) },
+      { amount: 100, categoryPrimary: "TRAVEL", date: day(3) },
+      { amount: 105, categoryPrimary: "ENTERTAINMENT", date: day(4) },
+      { amount: 40, categoryPrimary: "FOOD_AND_DRINK", date: may(1) },
+      { amount: 160, categoryPrimary: "FOOD_AND_DRINK", date: may(10) },
+      { amount: 100, categoryPrimary: "ENTERTAINMENT", date: may(4) },
+      // After May 10, so outside the same days.
+      { amount: 900, categoryPrimary: "FOOD_AND_DRINK", date: may(20) },
+      { amount: 700, categoryPrimary: "GENERAL_MERCHANDISE", date: may(11) },
+    ]);
+
+    const data = await getSpending(
+      request,
+      cookie,
+      "?startDate=2026-06-01&endDate=2026-06-10&compare=lastMonth",
+    );
+
+    expect(
+      data.categories.map((c) => [c.category, c.spent, c.previous, c.change]),
+    ).toEqual([
+      ["FOOD_AND_DRINK", 300, 200, 100],
+      ["ENTERTAINMENT", 105, 100, null],
+      ["TRAVEL", 100, 0, 100],
+    ]);
+  });
+
+  test("has no comparison unless asked for", async ({ request }) => {
+    const { cookie } = await setup(request, [
+      { amount: 30, categoryPrimary: "TRAVEL", date: day(2) },
+    ]);
+    const data = await getSpending(
+      request,
+      cookie,
+      "?startDate=2026-06-01&endDate=2026-06-10",
+    );
+    expect(data.categories[0]).toMatchObject({ previous: null, change: null });
+  });
+
   test("rejects invalid filters and top (validation)", async ({ request }) => {
     const { cookie } = await createAuthedUser(request);
     for (const query of [
@@ -428,6 +472,9 @@ test.describe("GET /api/transactions/spending-by-category", () => {
       "?top=0",
       "?top=abc",
       "?top=51",
+      "?compare=lastYear",
+      // Comparing needs the dates to compare from.
+      "?compare=lastMonth",
     ]) {
       const res = await request.get(
         `/api/transactions/spending-by-category${query}`,
