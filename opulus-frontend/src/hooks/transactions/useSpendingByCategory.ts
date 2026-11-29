@@ -13,10 +13,16 @@ import {
 export interface SpendingByCategoryParams extends TransactionFilterParams {
   /** List only this many categories; the rest are added up in `other`. */
   top?: number;
+  /**
+   * Also compare each category with the same dates a month earlier (needs
+   * `startDate`): each one then has `previous` and `change`.
+   */
+  compare?: 'lastMonth';
 }
 
 const getSpendingByCategoryApi = async ({
   top,
+  compare,
   ...filters
 }: SpendingByCategoryParams = {}): Promise<
   SpendingByCategoryResponse['data']
@@ -24,7 +30,7 @@ const getSpendingByCategoryApi = async ({
   const response = await apiClient.get<SpendingByCategoryResponse>(
     '/api/transactions/spending-by-category',
     {
-      params: { ...toQueryParams(filters), top },
+      params: { ...toQueryParams(filters), top, compare },
       paramsSerializer: QUERY_SERIALIZER,
     }
   );
@@ -36,7 +42,8 @@ const getSpendingByCategoryApi = async ({
  * total, for the transactions matching the filters. The server ranks and adds
  * them up, so the client only displays the result.
  *
- * @param params - Optional filters (the same ones as the list), and `top`
+ * @param params - Optional filters (the same ones as the list), `top`, and
+ * `compare` for the change from last month
  * @returns TanStack Query result with one entry per currency
  */
 export function useSpendingByCategory(params?: SpendingByCategoryParams) {
