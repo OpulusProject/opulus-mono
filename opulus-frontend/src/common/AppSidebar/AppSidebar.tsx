@@ -40,7 +40,6 @@ const navMain: NavItem[] = [
     carriedSearch: ['account', 'range', 'from', 'to'],
     items: [
       { title: 'Overview', url: '/spending', exact: true },
-      { title: 'Trends', url: '/spending/trends' },
       { title: 'Transactions', url: '/spending/transactions' },
     ],
   },
