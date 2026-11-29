@@ -28,10 +28,11 @@ export const SpendingSummaryDTOSchema = z.object({
   lastMonthSameDays: z.number(),
   /** Percent change of `spentSoFar` from `lastMonthSameDays`; null when that was 0. */
   changePercent: z.number().nullable(),
-  /** `spentSoFar` per elapsed day. */
-  dailyAverage: z.number(),
-  /** `dailyAverage` over every day of the month. */
-  projectedMonthEnd: z.number(),
+  /**
+   * Which way `spentSoFar` went against `lastMonthSameDays`. Within 1% either
+   * way counts as the same, so a client only picks wording and colour from it.
+   */
+  direction: z.enum(["less", "same", "more"]),
   /** Spent over the whole previous month. */
   lastMonthTotal: z.number(),
 });
@@ -53,6 +54,19 @@ export interface SpendingSummaryOptions extends DailyTransactionTotalsOptions {
   /** Today, YYYY-MM-DD: how far into the month the figures go. */
   today: string;
 }
+
+/** Within this many percent either way, spending counts as the same. */
+const SAME_WITHIN_PERCENT = 1;
+
+const directionOf = (
+  changePercent: number | null,
+  spentSoFar: Prisma.Decimal
+): SpendingSummaryDTO["direction"] => {
+  // Nothing to compare with: any spending is more, none is the same.
+  if (changePercent === null) return spentSoFar.isZero() ? "same" : "more";
+  if (Math.abs(changePercent) <= SAME_WITHIN_PERCENT) return "same";
+  return changePercent > 0 ? "more" : "less";
+};
 
 const daysInMonthOf = (year: number, month: number) =>
   new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -105,8 +119,14 @@ export function toSpendingSummaryDTO(
     }
   }
 
-  const dailyAverage =
-    daysElapsed > 0 ? spentSoFar.div(daysElapsed) : new Prisma.Decimal(0);
+  const changePercent = lastMonthSameDays.isZero()
+    ? null
+    : spentSoFar
+        .minus(lastMonthSameDays)
+        .div(lastMonthSameDays)
+        .times(100)
+        .toDecimalPlaces(1)
+        .toNumber();
 
   return {
     baseCurrency,
@@ -115,16 +135,8 @@ export function toSpendingSummaryDTO(
     daysInMonth,
     spentSoFar: toAmount(spentSoFar),
     lastMonthSameDays: toAmount(lastMonthSameDays),
-    changePercent: lastMonthSameDays.isZero()
-      ? null
-      : spentSoFar
-          .minus(lastMonthSameDays)
-          .div(lastMonthSameDays)
-          .times(100)
-          .toDecimalPlaces(1)
-          .toNumber(),
-    dailyAverage: toAmount(dailyAverage),
-    projectedMonthEnd: toAmount(dailyAverage.times(daysInMonth)),
+    changePercent,
+    direction: directionOf(changePercent, spentSoFar),
     lastMonthTotal: toAmount(lastMonthTotal),
   };
 }

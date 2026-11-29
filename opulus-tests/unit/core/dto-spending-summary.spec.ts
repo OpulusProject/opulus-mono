@@ -37,8 +37,7 @@ test.describe("toSpendingSummaryDTO", () => {
       spentSoFar: 150,
       lastMonthSameDays: 150,
       changePercent: 0,
-      dailyAverage: 15,
-      projectedMonthEnd: 465,
+      direction: "same",
       lastMonthTotal: 175,
     });
   });
@@ -49,6 +48,7 @@ test.describe("toSpendingSummaryDTO", () => {
       { ...flat, month: "2026-10", today: "2026-10-05" }
     );
     expect(dto.changePercent).toBe(-33.3);
+    expect(dto.direction).toBe("less");
   });
 
   test("change percent is null when last month had nothing in the same days", () => {
@@ -59,6 +59,19 @@ test.describe("toSpendingSummaryDTO", () => {
     expect(dto.changePercent).toBeNull();
     expect(dto.lastMonthSameDays).toBe(0);
     expect(dto.lastMonthTotal).toBe(80);
+    expect(dto.direction).toBe("more");
+  });
+
+  test("within 1% either way is the same, beyond it is more or less", () => {
+    const direction = (thisMonth: number) =>
+      toSpendingSummaryDTO(
+        { byDay: [spent("2026-09-01", 1000), spent("2026-10-01", thisMonth)] },
+        { ...flat, month: "2026-10", today: "2026-10-05" }
+      ).direction;
+    expect(direction(1010)).toBe("same");
+    expect(direction(990)).toBe("same");
+    expect(direction(1011)).toBe("more");
+    expect(direction(989)).toBe("less");
   });
 
   test("a shorter last month counts all of its days", () => {
@@ -69,18 +82,15 @@ test.describe("toSpendingSummaryDTO", () => {
     expect(dto.lastMonthSameDays).toBe(70);
     expect(dto.lastMonthTotal).toBe(70);
     expect(dto.changePercent).toBe(100);
-    expect(dto.dailyAverage).toBeCloseTo(4.6667, 4);
-    expect(dto.projectedMonthEnd).toBeCloseTo(144.6667, 4);
   });
 
-  test("a past month counts in full and projects to what was spent", () => {
+  test("a past month counts in full", () => {
     const dto = toSpendingSummaryDTO(
       { byDay: [spent("2026-08-31", 31), spent("2026-09-15", 30)] },
       { ...flat, month: "2026-09", today: "2026-10-24" }
     );
     expect(dto.daysElapsed).toBe(30);
     expect(dto.spentSoFar).toBe(30);
-    expect(dto.projectedMonthEnd).toBe(30);
     expect(dto.lastMonthTotal).toBe(31);
   });
 
@@ -111,7 +121,6 @@ test.describe("toSpendingSummaryDTO", () => {
       }
     );
     expect(dto.spentSoFar).toBe(32.5);
-    expect(dto.dailyAverage).toBe(16.25);
   });
 
   test("a month with nothing yet is all zeros", () => {
@@ -122,8 +131,7 @@ test.describe("toSpendingSummaryDTO", () => {
     expect(dto).toMatchObject({
       spentSoFar: 0,
       changePercent: null,
-      dailyAverage: 0,
-      projectedMonthEnd: 0,
+      direction: "same",
       lastMonthTotal: 0,
     });
   });
