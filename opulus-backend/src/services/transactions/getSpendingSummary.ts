@@ -20,7 +20,7 @@ export interface GetSpendingSummaryParams {
 
 /**
  * A month's spending against the month before it: spent so far, the same days
- * last month, the change, the daily average and the projected month end. Reads
+ * last month, the change and its direction. Reads
  * the daily totals from the start of the previous month through the end of the
  * month, converted to the base currency like the daily totals.
  */

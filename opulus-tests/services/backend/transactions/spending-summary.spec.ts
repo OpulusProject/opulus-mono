@@ -73,8 +73,7 @@ test.describe("GET /api/transactions/spending-summary", () => {
       spentSoFar: 0,
       lastMonthSameDays: 0,
       changePercent: null,
-      dailyAverage: 0,
-      projectedMonthEnd: 0,
+      direction: "same",
       lastMonthTotal: 0,
     });
   });
@@ -101,8 +100,7 @@ test.describe("GET /api/transactions/spending-summary", () => {
       spentSoFar: 112.5,
       lastMonthSameDays: 50,
       changePercent: 125,
-      dailyAverage: 3.75,
-      projectedMonthEnd: 112.5,
+      direction: "more",
       lastMonthTotal: 90,
     });
   });

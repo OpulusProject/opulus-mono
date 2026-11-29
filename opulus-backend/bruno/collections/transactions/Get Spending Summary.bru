@@ -51,8 +51,7 @@ docs {
       "spentSoFar": 150,
       "lastMonthSameDays": 120,
       "changePercent": 25,
-      "dailyAverage": 15,
-      "projectedMonthEnd": 465,
+      "direction": "more",
       "lastMonthTotal": 410
     }
   }
@@ -61,7 +60,7 @@ docs {
   - `daysElapsed` is today's day of the month, or every day for a month that is over
   - `lastMonthSameDays` is the previous month over the same days (all of a shorter month)
   - `changePercent` is `(spentSoFar - lastMonthSameDays) / lastMonthSameDays x 100` to 1 decimal, `null` when `lastMonthSameDays` is 0
-  - `dailyAverage` is `spentSoFar / daysElapsed`, and `projectedMonthEnd` is `dailyAverage x daysInMonth`
+  - `direction` is `less`, `same` or `more`: `same` within 1% either way, and with nothing to compare against, `more` for any spending and `same` for none
   - "Spent" is money out only, the same as `spent` in `daily-totals`
 
   ## Error Responses
