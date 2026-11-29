@@ -10,6 +10,12 @@ import {
 } from "./transactionFilterQuery.js";
 
 /**
+ * A month as YYYY-MM: four digits for the year, then 01 to 12 for the month,
+ * so "2026-10" passes and "2026-13" or "2026-1" do not.
+ */
+const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/**
  * The shared filters, except the dates (the month sets them), and the month to
  * summarise: this month when absent, and never one that has not started.
  */
@@ -20,7 +26,7 @@ export const getSpendingSummaryQuerySchema = transactionFilterQuerySchema
       (val) => (val === "" ? undefined : val),
       z
         .string()
-        .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Must be a month, like 2026-10")
+        .regex(MONTH_PATTERN, "Must be a month, like 2026-10")
         .refine((month) => month <= toDay(new Date()).slice(0, 7), {
           message: "Must not be in the future",
         })
