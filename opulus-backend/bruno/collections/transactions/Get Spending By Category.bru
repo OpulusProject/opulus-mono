@@ -54,6 +54,7 @@ docs {
           "spent": 125,
           "count": 1,
           "share": 0.5556,
+          "shareOfLargest": 1,
           "previous": null,
           "change": null
         },
@@ -62,6 +63,7 @@ docs {
           "spent": 100,
           "count": 2,
           "share": 0.4444,
+          "shareOfLargest": 0.8,
           "previous": null,
           "change": null
         }
@@ -72,7 +74,7 @@ docs {
   ```
 
   - `previous` and `change` (per category and in `other`) are null unless `compare=lastMonth` is given (it needs `startDate`); then `previous` is what the same dates one month earlier spent (the day clamped to that month's length), `change` is `spent` minus `previous` and is also null when under 10 in `baseCurrency`
-  - `spent` (top level and per category) is in `baseCurrency`; `share` is a category's `spent` as a fraction (0 to 1) of the top-level `spent`
+  - `spent` (top level and per category) is in `baseCurrency`; `share` is a category's `spent` as a fraction (0 to 1) of the top-level `spent`; `shareOfLargest` is `share` against the largest category's, so the first is 1 (the length to draw a bar)
   - Only money out counts. Categories are largest first by converted `spent` (ties by name, uncategorized, `category: null`, last)
   - Spending with no currency is taken as `baseCurrency`
   - Each day's spending is converted at that day's rate from the `exchange_rate` table (the European Central Bank's daily rates, refreshed daily by opulus-scheduler). A day without a rate (a weekend or holiday) uses the latest rate before it; spending older than the stored history (about two years) uses the earliest stored rate. Rates are only read when some spending is not in the base currency

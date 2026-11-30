@@ -35,6 +35,10 @@ export const SpendingSummaryDTOSchema = z.object({
   direction: z.enum(["less", "same", "more"]),
   /** Spent over the whole previous month. */
   lastMonthTotal: z.number(),
+  /** `spentSoFar` as a percent of `lastMonthTotal`, to one decimal; null when last month had no spending. Can pass 100. */
+  percentOfLastMonth: z.number().nullable(),
+  /** How far through the month it is: `daysElapsed` as a percent of `daysInMonth`, to one decimal. */
+  percentOfMonthElapsed: z.number(),
 });
 
 export type SpendingSummaryDTO = z.infer<typeof SpendingSummaryDTOSchema>;
@@ -128,6 +132,15 @@ export function toSpendingSummaryDTO(
         .toDecimalPlaces(1)
         .toNumber();
 
+  const percentOfLastMonth = lastMonthTotal.isZero()
+    ? null
+    : spentSoFar.div(lastMonthTotal).times(100).toDecimalPlaces(1).toNumber();
+  const percentOfMonthElapsed = new Prisma.Decimal(daysElapsed)
+    .div(daysInMonth)
+    .times(100)
+    .toDecimalPlaces(1)
+    .toNumber();
+
   return {
     baseCurrency,
     month,
@@ -138,5 +151,7 @@ export function toSpendingSummaryDTO(
     changePercent,
     direction: directionOf(changePercent, spentSoFar),
     lastMonthTotal: toAmount(lastMonthTotal),
+    percentOfLastMonth,
+    percentOfMonthElapsed,
   };
 }

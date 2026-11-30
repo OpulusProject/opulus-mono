@@ -84,4 +84,13 @@ test.describe("toSpendingByCategoryDTO comparison", () => {
       change: 70,
     });
   });
+
+  test("gives each category's share against the largest", () => {
+    const dto = toSpendingByCategoryDTO(
+      [spend("A", 200), spend("B", 50), spend("C", 30)],
+      { ...options, top: 2 },
+    );
+    expect(dto.categories.map((c) => c.shareOfLargest)).toEqual([1, 0.25]);
+    expect(dto.other?.shareOfLargest).toBe(0.15);
+  });
 });
