@@ -56,11 +56,9 @@ export const SpentTile: React.FC<SpentTileProps> = ({ summary }) => {
   const short = start.toLocaleDateString('en-CA', { month: 'short' });
   const { icon: Icon, className } = DIRECTION[summary.direction];
 
-  // Bar and marker widths, as shares of the track.
-  const spentOfLast = summary.lastMonthTotal
-    ? (summary.spentSoFar / summary.lastMonthTotal) * 100
-    : 0;
-  const monthGone = (summary.daysElapsed / summary.daysInMonth) * 100;
+  // The server works out both percents; a spend past last month's total just fills the bar.
+  const spentOfLast = summary.percentOfLastMonth ?? 0;
+  const monthGone = summary.percentOfMonthElapsed;
 
   return (
     <section

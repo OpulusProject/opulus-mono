@@ -129,7 +129,6 @@ export const WhereItWent: React.FC<WhereItWentProps> = ({
   onSelectCategory,
 }) => {
   const { baseCurrency, categories, other } = data;
-  const largest = categories[0]?.share ?? 1;
 
   return (
     <section
@@ -147,7 +146,7 @@ export const WhereItWent: React.FC<WhereItWentProps> = ({
             color={getCategoryColor(row.category)}
             label={getCategoryLabel(row.category)}
             detail={percent(row.share)}
-            fill={row.share / largest}
+            fill={row.shareOfLargest}
             spent={row.spent}
             change={row.change}
             currency={baseCurrency}
@@ -161,7 +160,7 @@ export const WhereItWent: React.FC<WhereItWentProps> = ({
             color={getCategoryColor(null)}
             label={`${other.categories} other categories`}
             detail={percent(other.share)}
-            fill={other.share / largest}
+            fill={other.shareOfLargest}
             spent={other.spent}
             change={other.change}
             currency={baseCurrency}
