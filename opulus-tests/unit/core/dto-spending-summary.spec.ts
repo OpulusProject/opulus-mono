@@ -39,6 +39,8 @@ test.describe("toSpendingSummaryDTO", () => {
       changePercent: 0,
       direction: "same",
       lastMonthTotal: 175,
+      percentOfLastMonth: 85.7,
+      percentOfMonthElapsed: 32.3,
     });
   });
 
@@ -133,6 +135,17 @@ test.describe("toSpendingSummaryDTO", () => {
       changePercent: null,
       direction: "same",
       lastMonthTotal: 0,
+      percentOfLastMonth: null,
+      percentOfMonthElapsed: 3.2,
     });
+  });
+
+  test("gives the pace as percents, passing 100 when last month is beaten", () => {
+    const dto = toSpendingSummaryDTO(
+      { byDay: [spent("2026-09-05", 40), spent("2026-10-03", 50)] },
+      { ...flat, month: "2026-10", today: "2026-10-23" },
+    );
+    expect(dto.percentOfLastMonth).toBe(125);
+    expect(dto.percentOfMonthElapsed).toBe(74.2);
   });
 });

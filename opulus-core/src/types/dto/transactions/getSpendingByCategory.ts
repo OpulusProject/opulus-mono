@@ -14,6 +14,8 @@ export const SpendingCategoryDTOSchema = z.object({
   count: z.number().int(),
   /** `spent` as a fraction (0 to 1) of all spending, both in `baseCurrency`. */
   share: z.number(),
+  /** `share` against the largest category's share (0 to 1), so the first is 1: how long to draw a bar. */
+  shareOfLargest: z.number(),
   /** Spent in the comparison period (`previousRows`), or null when none was asked for. */
   previous: z.number().nullable(),
   /**
@@ -32,6 +34,7 @@ export const SpendingOtherDTOSchema = z.object({
   spent: z.number(),
   count: z.number().int(),
   share: z.number(),
+  shareOfLargest: z.number(),
   previous: z.number().nullable(),
   change: z.number().nullable(),
 });
@@ -144,6 +147,12 @@ export function toSpendingByCategoryDTO(
   const share = (spent: Prisma.Decimal) =>
     total ? spent.div(total).toNumber() : 0;
 
+  // Against the largest category, which is first (or `other`'s own share when
+  // there are no categories to show).
+  const largest = categories[0]?.spent;
+  const shareOfLargest = (spent: Prisma.Decimal) =>
+    largest && !largest.isZero() ? spent.div(largest).toNumber() : 0;
+
   const shown = top === undefined ? categories : categories.slice(0, top);
   const rest = top === undefined ? [] : categories.slice(top);
   const restSpent = sum(rest.map((entry) => entry.spent));
@@ -183,6 +192,7 @@ export function toSpendingByCategoryDTO(
       spent: toAmount(entry.spent),
       count: entry.count,
       share: share(entry.spent),
+      shareOfLargest: shareOfLargest(entry.spent),
       ...compare(entry.spent, previousByCategory?.get(entry.category) ?? null),
     })),
     other: restSpent
@@ -191,6 +201,7 @@ export function toSpendingByCategoryDTO(
           spent: toAmount(restSpent),
           count: rest.reduce((count, entry) => count + entry.count, 0),
           share: share(restSpent),
+          shareOfLargest: shareOfLargest(restSpent),
           ...compare(restSpent, restPrevious),
         }
       : null,

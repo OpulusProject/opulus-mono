@@ -75,6 +75,8 @@ test.describe("GET /api/transactions/spending-summary", () => {
       changePercent: null,
       direction: "same",
       lastMonthTotal: 0,
+      percentOfLastMonth: null,
+      percentOfMonthElapsed: 100,
     });
   });
 
@@ -102,6 +104,8 @@ test.describe("GET /api/transactions/spending-summary", () => {
       changePercent: 125,
       direction: "more",
       lastMonthTotal: 90,
+      percentOfLastMonth: 125,
+      percentOfMonthElapsed: 100,
     });
   });
 

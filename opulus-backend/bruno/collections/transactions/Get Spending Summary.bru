@@ -52,7 +52,9 @@ docs {
       "lastMonthSameDays": 120,
       "changePercent": 25,
       "direction": "more",
-      "lastMonthTotal": 410
+      "lastMonthTotal": 410,
+      "percentOfLastMonth": 36.6,
+      "percentOfMonthElapsed": 32.3
     }
   }
   ```
@@ -61,6 +63,7 @@ docs {
   - `lastMonthSameDays` is the previous month over the same days (all of a shorter month)
   - `changePercent` is `(spentSoFar - lastMonthSameDays) / lastMonthSameDays x 100` to 1 decimal, `null` when `lastMonthSameDays` is 0
   - `direction` is `less`, `same` or `more`: `same` within 1% either way, and with nothing to compare against, `more` for any spending and `same` for none
+  - `percentOfLastMonth` is `spentSoFar / lastMonthTotal x 100` to 1 decimal (can pass 100), `null` when last month had no spending; `percentOfMonthElapsed` is `daysElapsed / daysInMonth x 100` to 1 decimal
   - "Spent" is money out only, the same as `spent` in `daily-totals`
 
   ## Error Responses
